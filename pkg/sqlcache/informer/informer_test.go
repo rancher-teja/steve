@@ -16,6 +16,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/sharding"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/tools/cache"
 )
@@ -454,6 +455,9 @@ func (m *mockInformer) SetTransform(handler cache.TransformFunc) error {
 	return m.setTranformErr
 }
 func (m *mockInformer) RunWithContext(ctx context.Context) {}
+
+// SetShardSelector implements [cache.SharedIndexInformer]. Added with the client-go v0.38 upgrade.
+func (m *mockInformer) SetShardSelector(selector sharding.Selector) error { return nil }
 
 func (m *mockInformer) SetWatchErrorHandlerWithContext(handler cache.WatchErrorHandlerWithContext) error {
 

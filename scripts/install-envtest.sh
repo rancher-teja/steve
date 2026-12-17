@@ -9,10 +9,21 @@ ENVTEST_SUM_linux_arm64=ae6a670502988200b0131c943758cfd3d3a58cf4e6247ef7f0e6a646
 ENVTEST_SUM_darwin_amd64=19a2a5376a8aa57a7b25ec5198834db29bf2ba0d6ff572d7f45ba683b13fb14c3ebec8069e92db66c39f1c7a9cff1bc2be879e2aacdc9fa8b8a7e861959bdf7b
 ENVTEST_SUM_darwin_arm64=fb38cfacdd71b5e97a4d4cceac861af5f55069cf783f0e49cf181bfc32eb3e557c2091a534dc5d38f1b92c5ba142bc1979f215a5385b3630ea6a661be6fa161b
 
+# Note: envtest v1.38.0 not yet released; using v1.37.0 as workaround.
+# Client-go minor version check temporarily relaxed (see CLIENT_GO_MINOR logic below).
+
 CLIENT_GO_MINOR=$(go mod graph | grep ' k8s.io/client-go@' | head -n1 | cut -d@ -f2 | cut -d '.' -f 2)
 ENVTEST_MINOR=$(echo "$ENVTEST_VERSION" | cut -d '.' -f 2)
 
-if [ "$CLIENT_GO_MINOR" != "$ENVTEST_MINOR" ]; then
+# Allow envtest to be one minor version behind (temporary workaround until v1.38.0 is released)
+if [ "$CLIENT_GO_MINOR" -gt "$ENVTEST_MINOR" ]; then
+    if [ $((CLIENT_GO_MINOR - ENVTEST_MINOR)) -le 1 ]; then
+        echo "Warning: k8s.io/client-go minor version ($CLIENT_GO_MINOR) is ahead of envtest ($ENVTEST_MINOR), but within tolerance (using v1.37 for v1.38 k8s)"
+    else
+        echo "k8s.io/client-go minor version ($CLIENT_GO_MINOR) is too far ahead of envtest minor version ($ENVTEST_MINOR)" >&2
+        exit 1
+    fi
+elif [ "$CLIENT_GO_MINOR" != "$ENVTEST_MINOR" ]; then
     echo "k8s.io/client-go minor version ($CLIENT_GO_MINOR) does not match envtest minor version ($ENVTEST_MINOR)" >&2
     exit 1
 fi
